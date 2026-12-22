@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>sajak</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+          colors: { brand: { 50: '#eef2ff', 500: '#6366f1', 600: '#4f46e5', 700: '#4338ca' } }
+        }
+      }
+    };
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    body { font-family: 'Inter', system-ui, sans-serif; }
+    .pulse-ring { animation: pulseRing 1.8s cubic-bezier(0.215, 0.61, 0.355, 1) infinite; }
+    @keyframes pulseRing {
+      0% { transform: scale(0.95); opacity: 0.9; }
+      70% { transform: scale(1.18); opacity: 0; }
+      100% { transform: scale(1.18); opacity: 0; }
+    }
+    .leaflet-container { border-radius: 1rem; z-index: 10; font-family: 'Inter', system-ui, sans-serif; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-thumb { background: rgba(100,116,139,0.35); border-radius: 9999px; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 transition-colors duration-200 min-h-screen flex flex-col">
+  <div id="activeBanner" class="hidden w-full transition-all duration-300 sticky top-0 z-50 shadow-lg">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-white">
+      <div class="flex items-center gap-3">
+        <span class="relative flex h-3.5 w-3.5">
+          <span class="pulse-ring absolute inline-flex h-full w-full rounded-full bg-white opacity-75"></span>
+          <span class="relative inline-flex rounded-full h-3.5 w-3.5 bg-white"></span>
+        </span>
+        <div>
+          <p id="bannerTitle" class="font-bold text-sm sm:text-base leading-tight">Active Hazard Warning</p>
+          <p id="bannerSubtitle" class="text-xs sm:text-sm opacity-90">Follow transport safety instructions immediately.</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <button onclick="switchTab('guides')" class="px-3 py-1.5 rounded-lg bg-white/20 hover:bg-white/30 text-xs font-semibold backdrop-blur-sm transition">View Safety Steps</button>
+        <button onclick="simulateHazard('clear')" class="px-3 py-1.5 rounded-lg bg-black/20 hover:bg-black/30 text-xs font-semibold transition">Clear Alert</button>
+      </div>
+    </div>
+  </div>
+
+  <header class="bg-white/80 dark:bg-slate-900/80 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 sticky top-0 z-40">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-2.5">
+        <img src="data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Crect width='128' height='128' rx='28' fill='%230b192c'/%3E%3Cpath d='M42 36a34 34 0 0 1 44 0' fill='none' stroke='%23f97316' stroke-width='6' stroke-linecap='round'/%3E%3Cpath d='M50 45a22 22 0 0 1 28 0' fill='none' stroke='%23facc15' stroke-width='6' stroke-linecap='round'/%3E%3Cpolygon points='64,46 38,82 90,82' fill='%23ffffff'/%3E%3Cpath d='M32 82c12-8 24 8 32 0s20-8 32 0' fill='none' stroke='%2314b8a6' stroke-width='6' stroke-linecap='round'/%3E%3Cpath d='M32 94c14-8 22 8 32 0s18-8 32 0' fill='none' stroke='%233b82f6' stroke-width='6' stroke-linecap='round'/%3E%3Cpath d='M26 78c0 24 16 34 38 34s38-10 38-34' fill='none' stroke='%23e2e8f0' stroke-width='6' stroke-linecap='round'/%3E%3C/svg%3E" alt="sajak" class="h-10 w-10 rounded-xl object-cover shadow-md border border-slate-200 dark:border-slate-700" />
+        <div>
+          <h1 class="font-extrabold text-lg tracking-tight leading-none">sajak</h1>
+          <p class="text-[11px] text-slate-500 dark:text-slate-400 font-medium">Transportation Hazard & Corridor Safety • Nepal</p>
+        </div>
+      </div>
+
+      <nav class="hidden md:flex items-center gap-1 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl">
+        <button data-tab="dashboard" class="tab-btn px-3.5 py-1.5 rounded-lg text-sm font-semibold transition">Dashboard</button>
+        <button data-tab="travel" class="tab-btn px-3.5 py-1.5 rounded-lg text-sm font-semibold transition">Corridors & Weather</button>
+        <button data-tab="map" class="tab-btn px-3.5 py-1.5 rounded-lg text-sm font-semibold transition">Hazard Map</button>
+        <button data-tab="guides" class="tab-btn px-3.5 py-1.5 rounded-lg text-sm font-semibold transition">Safety Guides</button>
+        <button data-tab="readiness" class="tab-btn px-3.5 py-1.5 rounded-lg text-sm font-semibold transition">Readiness Kit</button>
+        <button data-tab="history" class="tab-btn px-3.5 py-1.5 rounded-lg text-sm font-semibold transition">Log</button>
+      </nav>
+
+      <div class="flex items-center gap-2">
+        <button onclick="downloadsajakFile()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-sm transition">
+          <i data-lucide="download" class="w-3.5 h-3.5"></i> Download App
+        </button>
+        <span id="liveBadge" class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300">
+          <span class="h-2 w-2 rounded-full bg-emerald-500"></span> USGS Live
+        </span>
+        <button id="themeToggle" aria-label="Toggle Dark Mode" class="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition">
+          <i data-lucide="moon" class="w-4 h-4 dark:hidden"></i>
+          <i data-lucide="sun" class="w-4 h-4 hidden dark:block text-amber-400"></i>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
+    <section id="tab-dashboard" class="tab-panel space-y-6">
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div>
+          <h2 class="text-sm font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400 flex items-center gap-2">
+            <i data-lucide="radio" class="w-4 h-4"></i> Live Transport Simulation Mode
+          </h2>
+          <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">Simulate seismic, landslide, or flood advisories to test dispatch status, corridor risk, and map overlays.</p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button onclick="simulateHazard('earthquake')" class="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition">Earthquake (M5.8)</button>
+          <button onclick="simulateHazard('landslide')" class="px-3.5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition">Landslide Warning</button>
+          <button onclick="simulateHazard('flood')" class="px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition">Flash Flood</button>
+          <button onclick="simulateHazard('clear')" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition">All Clear</button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col items-center justify-between text-center">
+          <div class="w-full flex items-center justify-between mb-2">
+            <h3 class="font-bold text-base">Corridor Risk Meter</h3>
+            <span id="riskLocationLabel" class="text-xs font-medium text-slate-500 dark:text-slate-400">Kathmandu</span>
+          </div>
+          <div class="relative w-60 h-32 my-2">
+            <svg viewBox="0 0 200 110" class="w-full h-full">
+              <path d="M 20 100 A 80 80 0 0 1 73 24" fill="none" stroke="#10b981" stroke-width="18" stroke-linecap="round"/>
+              <path d="M 79 22 A 80 80 0 0 1 121 22" fill="none" stroke="#f59e0b" stroke-width="18"/>
+              <path d="M 127 24 A 80 80 0 0 1 180 100" fill="none" stroke="#ef4444" stroke-width="18" stroke-linecap="round"/>
+              <g id="gaugeNeedle" transform="rotate(-65 100 100)" style="transition: transform 0.7s cubic-bezier(0.34, 1.56, 0.64, 1);">
+                <line x1="100" y1="100" x2="100" y2="30" stroke="currentColor" stroke-width="4" stroke-linecap="round" class="text-slate-800 dark:text-white"/>
+                <circle cx="100" cy="100" r="8" fill="currentColor" class="text-slate-800 dark:text-white"/>
+              </g>
+            </svg>
+            <div class="absolute bottom-0 inset-x-0 text-center">
+              <span id="riskLevelText" class="text-2xl font-extrabold text-emerald-600 dark:text-emerald-400">LOW</span>
+            </div>
+          </div>
+          <p id="riskSummary" class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 mt-1">Normal seismic & weather conditions. Highways clear for dispatch.</p>
+          <div class="w-full grid grid-cols-3 gap-2 mt-4 pt-4 border-t border-slate-100 dark:border-slate-800 text-xs">
+            <div class="p-2 rounded-xl bg-slate-50 dark:bg-slate-800/70"><p class="text-slate-500">Rain (Now)</p><p id="dashRain" class="font-bold text-sm mt-0.5">-- mm</p></div>
+            <div class="p-2 rounded-xl bg-slate-50 dark:bg-slate-800/70"><p class="text-slate-500">Wind</p><p id="dashWind" class="font-bold text-sm mt-0.5">-- km/h</p></div>
+            <div class="p-2 rounded-xl bg-slate-50 dark:bg-slate-800/70"><p class="text-slate-500">Active Alert</p><p id="dashHazardType" class="font-bold text-sm mt-0.5">None</p></div>
+          </div>
+        </div>
+
+        <div class="lg:col-span-2 bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <div>
+              <h3 class="font-bold text-base">Live Multi-Hazard Alert Feed</h3>
+              <p class="text-xs text-slate-500 dark:text-slate-400">Real-time USGS earthquake feed combined with simulated transit advisories.</p>
+            </div>
+            <button onclick="fetchLiveEarthquakes()" class="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-semibold">Refresh</button>
+          </div>
+          <div id="alertFeed" class="space-y-3 overflow-y-auto max-h-80 pr-1"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-travel" class="tab-panel hidden space-y-6">
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200 dark:border-slate-800 shadow-sm">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
+          <div>
+            <h2 class="text-lg font-extrabold">Corridor Safety & Live Weather Checker</h2>
+            <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">Select a Nepal highway corridor to check live Open-Meteo conditions and dispatch clearance.</p>
+          </div>
+          <select id="destSelect" onchange="selectDestination(this.value)" class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-semibold">
+            <option value="kathmandu">Kathmandu (Ring Road / Hub)</option>
+            <option value="pokhara">Pokhara (Prithvi Highway)</option>
+            <option value="nagarkot">Nagarkot (Hill Transit)</option>
+            <option value="chitwan">Chitwan (East-West Corridor)</option>
+            <option value="dhulikhel">Dhulikhel (BP Highway)</option>
+            <option value="mustang">Mustang (High-Altitude Pass)</option>
+          </select>
+        </div>
+        <div class="flex flex-wrap gap-2 mb-6" id="destChips"></div>
+        <div class="rounded-2xl p-6 border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 grid grid-cols-1 md:grid-cols-3 gap-6 items-center">
+          <div class="md:col-span-2 space-y-3">
+            <div class="flex flex-wrap items-center gap-3">
+              <h3 id="travelCityName" class="text-2xl font-extrabold">Kathmandu</h3>
+              <span id="travelBadge" class="px-3.5 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider bg-emerald-100 text-emerald-800">SAFE FOR TRAVEL</span>
+            </div>
+            <p id="travelAdvice" class="text-sm text-slate-600 dark:text-slate-300">Clear skies and calm winds.</p>
+            <p id="travelCoords" class="text-xs text-slate-500">27.7172° N, 85.3240° E</p>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div class="bg-white dark:bg-slate-900 rounded-xl p-3.5 border border-slate-200 dark:border-slate-700"><p class="text-[11px] text-slate-500 uppercase font-semibold">Temperature</p><p id="wxTemp" class="text-xl font-extrabold mt-0.5">--°C</p></div>
+            <div class="bg-white dark:bg-slate-900 rounded-xl p-3.5 border border-slate-200 dark:border-slate-700"><p class="text-[11px] text-slate-500 uppercase font-semibold">Precipitation</p><p id="wxRain" class="text-xl font-extrabold mt-0.5">-- mm</p></div>
+            <div class="bg-white dark:bg-slate-900 rounded-xl p-3.5 border border-slate-200 dark:border-slate-700"><p class="text-[11px] text-slate-500 uppercase font-semibold">Wind Speed</p><p id="wxWind" class="text-xl font-extrabold mt-0.5">-- km/h</p></div>
+            <div class="bg-white dark:bg-slate-900 rounded-xl p-3.5 border border-slate-200 dark:border-slate-700"><p class="text-[11px] text-slate-500 uppercase font-semibold">Humidity</p><p id="wxHumidity" class="text-xl font-extrabold mt-0.5">--%</p></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-map" class="tab-panel hidden space-y-6">
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+        <h2 class="text-lg font-extrabold">Interactive Transit Hazard & Shelter Map</h2>
+        <div id="hazardMap" class="w-full h-[460px] border border-slate-200 dark:border-slate-700 rounded-2xl"></div>
+      </div>
+    
+      <div id="safePronePlacesPanel" class="bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="font-extrabold text-base">Safe & Prone Places (Nepal Transit)</h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Reference open staging/shelter zones and hazard-prone corridors; click any item to focus on the map.</p>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="rounded-xl border border-emerald-200 dark:border-emerald-900/60 bg-emerald-50/60 dark:bg-emerald-950/20 p-4 space-y-2">
+            <h4 class="text-sm font-extrabold text-emerald-800 dark:text-emerald-300">Safe Places & Staging Grounds</h4>
+            <div id="safePlacesList" class="space-y-2 text-xs"></div>
+          </div>
+          <div class="rounded-xl border border-rose-200 dark:border-rose-900/60 bg-rose-50/60 dark:bg-rose-950/20 p-4 space-y-2">
+            <h4 class="text-sm font-extrabold text-rose-800 dark:text-rose-300">Prone Places & High-Risk Corridors</h4>
+            <div id="pronePlacesList" class="space-y-2 text-xs"></div>
+          </div>
+        </div>
+      </div>
+</section>
+
+    <section id="tab-guides" class="tab-panel hidden space-y-6">
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200 dark:border-slate-800 shadow-sm space-y-2"><h3 class="font-extrabold text-base">Earthquake: Fleet & Driver Protocol</h3><p class="text-sm text-slate-600 dark:text-slate-300">Pull vehicles safely to the shoulder away from bridges, overpasses, and power lines; remain inside until shaking stops.</p></div>
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200 dark:border-slate-800 shadow-sm space-y-2"><h3 class="font-extrabold text-base">Landslide: Slope & Cut Protocol</h3><p class="text-sm text-slate-600 dark:text-slate-300">Hold convoys outside steep highway cuts, river gorges, and active debris flows during heavy rainfall.</p></div>
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200 dark:border-slate-800 shadow-sm space-y-2"><h3 class="font-extrabold text-base">Flood: Inundation Protocol</h3><p class="text-sm text-slate-600 dark:text-slate-300">Never cross submerged roads, causeways, or swollen river bridges; reroute to higher ground.</p></div>
+      </div>
+    
+      <div id="disasterPhasesPanel" class="bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 class="font-extrabold text-base">What to Do During & After a Disaster</h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Toggle phase and hazard to review immediate response and post-event recovery steps.</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" onclick="setDisasterPhase('during')" id="btnPhaseDuring" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 text-white">During Disaster</button>
+            <button type="button" onclick="setDisasterPhase('after')" id="btnPhaseAfter" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 dark:bg-slate-800">After Disaster</button>
+          </div>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button type="button" onclick="setDisasterHazard('earthquake')" id="btnHazEq" class="px-3 py-1.5 rounded-full text-xs font-semibold bg-rose-600 text-white">Earthquake</button>
+          <button type="button" onclick="setDisasterHazard('landslide')" id="btnHazLs" class="px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-100 dark:bg-slate-800">Landslide</button>
+          <button type="button" onclick="setDisasterHazard('flood')" id="btnHazFl" class="px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-100 dark:bg-slate-800">Flood</button>
+        </div>
+        <ul id="disasterStepsList" class="space-y-2 text-sm text-slate-700 dark:text-slate-300 list-disc pl-5"></ul>
+      </div>
+</section>
+
+    <section id="tab-readiness" class="tab-panel hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+          <div class="flex items-center justify-between"><h3 class="font-extrabold text-base">Vehicle & Convoy Readiness Kit</h3><span id="bagProgress" class="text-xs font-bold px-2.5 py-1 rounded-full bg-indigo-100 text-indigo-700">0/6</span></div>
+          <div id="goBagList" class="space-y-2"></div>
+        </div>
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+          <h3 class="font-extrabold text-base">One-Tap Dispatch Status Broadcast</h3>
+          <div class="flex flex-wrap gap-2">
+            <button onclick="setStatusBroadcast('SAFE')" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold">Route Safe</button>
+            <button onclick="setStatusBroadcast('HOLDING')" class="px-4 py-2 rounded-xl bg-amber-600 text-white text-xs font-bold">Holding / Rerouting</button>
+            <button onclick="setStatusBroadcast('NEED HELP')" class="px-4 py-2 rounded-xl bg-rose-600 text-white text-xs font-bold">Need Assistance</button>
+          </div>
+          <textarea id="statusOutput" rows="3" readonly class="w-full rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 p-3 text-xs font-medium"></textarea>
+          <button onclick="copyStatusMessage()" class="px-4 py-2 rounded-xl bg-slate-900 dark:bg-indigo-600 text-white text-xs font-semibold">Copy Dispatch Message</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-history" class="tab-panel hidden space-y-6">
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+        <div class="flex items-center justify-between"><h3 class="font-extrabold text-base">Alert & Dispatch History Log</h3><button onclick="clearHistoryLog()" class="px-3 py-1.5 rounded-lg bg-rose-50 text-rose-600 text-xs font-semibold">Clear Log</button></div>
+        <div id="historyList" class="space-y-2.5 text-sm"></div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const DESTINATIONS = {
+      kathmandu: { name: 'Kathmandu', region: 'Ring Road / Hub', lat: 27.7172, lon: 85.3240, elev: '~1,400m' },
+      pokhara:   { name: 'Pokhara',   region: 'Prithvi Highway', lat: 28.2096, lon: 83.9856, elev: '~827m' },
+      nagarkot:  { name: 'Nagarkot',  region: 'Hill Transit', lat: 27.7154, lon: 85.5207, elev: '~2,100m' },
+      chitwan:   { name: 'Chitwan',   region: 'East-West Corridor', lat: 27.5291, lon: 84.3542, elev: '~150m' },
+      dhulikhel: { name: 'Dhulikhel', region: 'BP Highway', lat: 27.6220, lon: 85.5426, elev: '~1,550m' },
+      mustang:   { name: 'Mustang',   region: 'High-Altitude Pass', lat: 28.9985, lon: 83.8473, elev: '~3,800m' }
+    };
+    const SHELTERS = [
+      { name: 'Tundikhel Open Ground', lat: 27.7047, lon: 85.3145 },
+      { name: 'Pokhara Rangashala Shelter', lat: 28.2120, lon: 83.9870 },
+      { name: 'Bharatpur Red Cross Hub', lat: 27.6833, lon: 84.4333 }
+    ];
+    const DEFAULT_BAG = [
+      { id: 'water', label: 'Drinking water & rations (3L per occupant)', checked: true },
+      { id: 'docs', label: 'Vehicle papers, permits, ID & insurance', checked: true },
+      { id: 'torch', label: 'LED flares, flashlight & charged power bank', checked: false },
+      { id: 'meds', label: 'First-aid kit & prescription meds', checked: false },
+      { id: 'cash', label: 'Small cash notes (NPR) for tolls/fuel', checked: false },
+      { id: 'whistle', label: 'Reflective warning triangle, whistle & poncho', checked: false }
+    ];
+    let state = {
+      currentDest: 'kathmandu',
+      activeSimulation: null,
+      weather: { temp: 18, rain: 0, wind: 8, humidity: 62 },
+      alerts: [],
+      history: JSON.parse(localStorage.getItem('sajak_history') || '[]'),
+      goBag: JSON.parse(localStorage.getItem('sajak_gobag') || 'null') || DEFAULT_BAG,
+      status: 'SAFE'
+    };
+    let mapInstance = null, mapLayers = null;
+    document.getElementById('themeToggle').addEventListener('click', () => document.documentElement.classList.toggle('dark'));
+    document.querySelectorAll('.tab-btn').forEach(btn => btn.addEventListener('click', () => switchTab(btn.dataset.tab)));
+    function switchTab(tabName) {
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+      document.getElementById(`tab-${tabName}`).classList.remove('hidden');
+      document.querySelectorAll('.tab-btn').forEach(b => {
+        const active = b.dataset.tab === tabName;
+        b.className = `tab-btn px-3.5 py-1.5 rounded-lg text-sm font-semibold transition ${active ? 'bg-indigo-600 text-white shadow-sm' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-700/70'}`;
+      });
+      if (tabName === 'map') { initMapIfNeeded(); setTimeout(() => mapInstance.invalidateSize(), 100); }
+    }
+    function logEvent(title, severity) {
+      state.history.unshift({ id: Date.now(), title, severity, time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) });
+      state.history = state.history.slice(0, 25);
+      localStorage.setItem('sajak_history', JSON.stringify(state.history));
+      renderHistory();
+    }
+    function simulateHazard(type) {
+      const banner = document.getElementById('activeBanner');
+      const dest = DESTINATIONS[state.currentDest];
+      if (type === 'clear') { state.activeSimulation = null; banner.classList.add('hidden'); logEvent(`Corridor all-clear near ${dest.name}`, 'info'); }
+      else {
+        const configs = {
+          earthquake: { hazard: 'earthquake', severity: 'warning', color: 'bg-rose-600', title: `M5.8 Earthquake Alert — ${dest.region}`, subtitle: 'Pull vehicles clear of bridges and overpasses.', angle: 68, label: 'HIGH' },
+          landslide:  { hazard: 'landslide',  severity: 'warning', color: 'bg-amber-600', title: `Landslide Warning — ${dest.region}`, subtitle: 'Hold convoys outside steep highway cuts.', angle: 42, label: 'ELEVATED' },
+          flood:      { hazard: 'flood',      severity: 'watch',   color: 'bg-sky-600',   title: `Flash Flood Watch — ${dest.region}`, subtitle: 'Avoid submerged roads and river crossings.', angle: 20, label: 'WATCH' }
+        };
+        const cfg = configs[type];
+        state.activeSimulation = { id: `sim-${type}`, ...cfg, lat: dest.lat, lon: dest.lon, time: 'Simulated Now' };
+        banner.className = `w-full transition-all duration-300 sticky top-0 z-50 shadow-lg ${cfg.color}`;
+        banner.classList.remove('hidden');
+        document.getElementById('bannerTitle').textContent = cfg.title;
+        document.getElementById('bannerSubtitle').textContent = cfg.subtitle;
+        logEvent(cfg.title, cfg.severity);
+      }
+      updateRiskMeter(); renderAlertFeed(); updateTravelCard(); refreshMapMarkers(); setStatusBroadcast(state.status);
+    }
+    function updateRiskMeter() {
+      const dest = DESTINATIONS[state.currentDest];
+      document.getElementById('riskLocationLabel').textContent = dest.name;
+      document.getElementById('dashRain').textContent = `${state.weather.rain.toFixed(1)} mm`;
+      document.getElementById('dashWind').textContent = `${Math.round(state.weather.wind)} km/h`;
+      const needle = document.getElementById('gaugeNeedle'), levelText = document.getElementById('riskLevelText'), summary = document.getElementById('riskSummary'), hazardType = document.getElementById('dashHazardType');
+      if (state.activeSimulation) {
+        needle.setAttribute('transform', `rotate(${state.activeSimulation.angle} 100 100)`);
+        levelText.textContent = state.activeSimulation.label; levelText.className = 'text-2xl font-extrabold text-rose-600 dark:text-rose-400';
+        summary.textContent = state.activeSimulation.title; hazardType.textContent = state.activeSimulation.hazard.toUpperCase();
+      } else if (state.weather.rain >= 15) {
+        needle.setAttribute('transform', 'rotate(15 100 100)'); levelText.textContent = 'WATCH'; levelText.className = 'text-2xl font-extrabold text-amber-600 dark:text-amber-400';
+        summary.textContent = 'Elevated rainfall may increase landslide and runoff risk on highways.'; hazardType.textContent = 'Rainfall';
+      } else {
+        needle.setAttribute('transform', 'rotate(-65 100 100)'); levelText.textContent = 'LOW'; levelText.className = 'text-2xl font-extrabold text-emerald-600 dark:text-emerald-400';
+        summary.textContent = 'Normal seismic & weather conditions.'; hazardType.textContent = 'None';
+      }
+    }
+    async function fetchLiveEarthquakes() {
+      try {
+        const res = await fetch('https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson&starttime=2026-12-15T00:00:00&minmagnitude=4.5&limit=8');
+        const data = await res.json();
+        state.alerts = (data.features || []).map(f => ({ id: f.id, hazard: 'earthquake', severity: f.properties.mag >= 6 ? 'warning' : 'watch', title: f.properties.title, lat: f.geometry.coordinates[1], lon: f.geometry.coordinates[0], time: new Date(f.properties.time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) }));
+      } catch {
+        state.alerts = [{ id: 'fb-1', hazard: 'earthquake', severity: 'watch', title: 'M4.9 — Near Kodari, Nepal', lat: 27.9, lon: 86.1, time: 'Cached' }];
+      }
+      renderAlertFeed(); refreshMapMarkers();
+    }
+    function renderAlertFeed() {
+      const combined = state.activeSimulation ? [state.activeSimulation, ...state.alerts] : state.alerts;
+      document.getElementById('alertFeed').innerHTML = combined.map(a => `<div class="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3"><div><p class="text-sm font-bold">${a.title}</p><p class="text-xs text-slate-500">${a.hazard.toUpperCase()} • ${a.time}</p></div><span class="px-2.5 py-1 rounded-full text-[11px] font-extrabold uppercase bg-slate-100 dark:bg-slate-800">${a.severity}</span></div>`).join('');
+    }
+    function renderDestinationChips() {
+      document.getElementById('destChips').innerHTML = Object.entries(DESTINATIONS).map(([key, d]) => `<button onclick="selectDestination('${key}')" class="px-3 py-1.5 rounded-full text-xs font-semibold ${key === state.currentDest ? 'bg-indigo-600 text-white' : 'bg-slate-100 dark:bg-slate-800'}">${d.name}</button>`).join('');
+    }
+    async function selectDestination(key) {
+      state.currentDest = key; document.getElementById('destSelect').value = key; renderDestinationChips();
+      const d = DESTINATIONS[key];
+      try {
+        const res = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${d.lat}&longitude=${d.lon}&current=temperature_2m,precipitation,wind_speed_10m,relative_humidity_2m`);
+        const c = (await res.json()).current || {};
+        state.weather = { temp: c.temperature_2m ?? 18, rain: c.precipitation ?? 0, wind: c.wind_speed_10m ?? 8, humidity: c.relative_humidity_2m ?? 60 };
+      } catch {}
+      updateTravelCard(); updateRiskMeter(); setStatusBroadcast(state.status);
+      if (mapInstance) { mapInstance.setView([d.lat, d.lon], 8); refreshMapMarkers(); }
+    }
+    function updateTravelCard() {
+      const d = DESTINATIONS[state.currentDest];
+      document.getElementById('travelCityName').textContent = d.name;
+      document.getElementById('travelCoords').textContent = `${d.lat.toFixed(4)}° N, ${d.lon.toFixed(4)}° E • ${d.elev}`;
+      document.getElementById('wxTemp').textContent = `${state.weather.temp.toFixed(1)}°C`;
+      document.getElementById('wxRain').textContent = `${state.weather.rain.toFixed(1)} mm`;
+      document.getElementById('wxWind').textContent = `${Math.round(state.weather.wind)} km/h`;
+      document.getElementById('wxHumidity').textContent = `${Math.round(state.weather.humidity)}%`;
+      const badge = document.getElementById('travelBadge'), advice = document.getElementById('travelAdvice');
+      if (state.activeSimulation) { badge.textContent = 'HIGH RISK — HOLD DISPATCH'; advice.textContent = `Active ${state.activeSimulation.hazard} alert along ${d.region}.`; }
+      else if (state.weather.rain >= 10 || state.weather.wind >= 35) { badge.textContent = 'USE CAUTION'; advice.textContent = `Wet or windy road conditions along ${d.region}.`; }
+      else { badge.textContent = 'SAFE FOR TRAVEL'; advice.textContent = `Conditions along ${d.region} are favorable.`; }
+    }
+    function initMapIfNeeded() {
+      if (mapInstance) return;
+      const d = DESTINATIONS[state.currentDest];
+      mapInstance = L.map('hazardMap').setView([d.lat, d.lon], 7);
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '&copy; OpenStreetMap' }).addTo(mapInstance);
+      mapLayers = L.layerGroup().addTo(mapInstance); refreshMapMarkers();
+    }
+    function refreshMapMarkers() {
+      if (!mapLayers) return; mapLayers.clearLayers();
+      const d = DESTINATIONS[state.currentDest];
+      L.circleMarker([d.lat, d.lon], { radius: 9, color: '#4f46e5', fillColor: '#6366f1', fillOpacity: 0.9 }).bindPopup(`<b>${d.name}</b>`).addTo(mapLayers);
+      SHELTERS.forEach(s => L.circleMarker([s.lat, s.lon], { radius: 7, color: '#059669', fillColor: '#10b981', fillOpacity: 0.85 }).bindPopup(`Shelter: ${s.name}`).addTo(mapLayers));
+      if (state.activeSimulation) L.circle([state.activeSimulation.lat, state.activeSimulation.lon], { radius: 45000, color: '#e11d48', fillOpacity: 0.2 }).addTo(mapLayers);
+    }
+    function renderGoBag() {
+      const checked = state.goBag.filter(i => i.checked).length;
+      document.getElementById('bagProgress').textContent = `${checked}/${state.goBag.length}`;
+      document.getElementById('goBagList').innerHTML = state.goBag.map((item, idx) => `<label class="flex items-center gap-3 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 cursor-pointer"><input type="checkbox" ${item.checked ? 'checked' : ''} onchange="toggleBagItem(${idx})" class="w-4 h-4 accent-indigo-600 rounded" /><span class="text-sm ${item.checked ? 'line-through text-slate-400' : 'font-medium'}">${item.label}</span></label>`).join('');
+    }
+    function toggleBagItem(idx) { state.goBag[idx].checked = !state.goBag[idx].checked; localStorage.setItem('sajak_gobag', JSON.stringify(state.goBag)); renderGoBag(); }
+    function setStatusBroadcast(status) { state.status = status; const d = DESTINATIONS[state.currentDest]; document.getElementById('statusOutput').value = `sajak [${status}] — ${d.region} (${d.lat.toFixed(2)}, ${d.lon.toFixed(2)})`; }
+    function copyStatusMessage() { navigator.clipboard?.writeText(document.getElementById('statusOutput').value); }
+    function renderHistory() { document.getElementById('historyList').innerHTML = state.history.map(h => `<div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 flex items-center justify-between gap-3"><span class="font-medium">${h.title}</span><span class="text-xs text-slate-500">${h.time}</span></div>`).join(''); }
+    function clearHistoryLog() { state.history = []; localStorage.removeItem('sajak_history'); renderHistory(); }
+    function downloadsajakFile() {
+      const blob = new Blob([document.documentElement.outerHTML], { type: 'text/html;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'sajak.html';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    }
+    switchTab('dashboard'); renderDestinationChips(); renderGoBag(); renderHistory(); setStatusBroadcast('SAFE'); selectDestination('kathmandu'); fetchLiveEarthquakes(); lucide.createIcons();
+  
+    const DISASTER_GUIDES = {
+      earthquake: {
+        during: [
+          'Drop, Cover, and Hold On; if driving, pull safely to the shoulder away from bridges, flyovers, and trees.',
+          'Keep seatbelts fastened and stay inside the vehicle until shaking stops.',
+          'Avoid tunnels, retaining walls, and overhead utility lines.'
+        ],
+        after: [
+          'Expect aftershocks; inspect tires, brakes, and road surfaces before resuming movement.',
+          'Avoid damaged bridges, cracked embankments, and congested emergency lanes.',
+          'Broadcast status in Readiness Kit and follow official highway authority clearances.'
+        ]
+      },
+      landslide: {
+        during: [
+          'Do not stop vehicles beneath steep cuts, loose rock faces, or active drainage chutes.',
+          'Watch for muddy runoff, falling pebbles, or cracking asphalt as early slope-failure signs.',
+          'Move convoy away from narrow gorge segments toward wider open ground.'
+        ],
+        after: [
+          'Stay clear of fresh debris piles—secondary slides frequently follow initial failures.',
+          'Coordinate rerouting via alternate corridors rather than driving around barricades.',
+          'Report blocked highway segments with coordinates to dispatch.'
+        ]
+      },
+      flood: {
+        during: [
+          'Turn around, don’t drown—never drive through moving or standing floodwater.',
+          'Move vehicles and passengers to elevated staging areas away from riverbanks.',
+          'Shut off non-essential electronics if water enters low-lying roads.'
+        ],
+        after: [
+          'Beware of washed-out roadbeds, undermined culverts, and hidden debris under receding water.',
+          'Wait for bridge structural checks before crossing swollen rivers.',
+          'Replenish water, fuel, and first-aid supplies before next dispatch.'
+        ]
+      }
+    };
+    const SAFE_PLACES = [
+      { name: 'Tundikhel Open Ground', zone: 'Kathmandu Valley', note: 'Wide open staging & assembly ground', lat: 27.7047, lon: 85.3145 },
+      { name: 'Pokhara Rangashala Shelter', zone: 'Kaski / Pokhara', note: 'Elevated sports complex & relief hub', lat: 28.2120, lon: 83.9870 },
+      { name: 'Bharatpur Red Cross Hub', zone: 'Chitwan', note: 'Regional logistics & shelter compound', lat: 27.6833, lon: 84.4333 }
+    ];
+    const PRONE_PLACES = [
+      { name: 'Narayanghat–Mugling Gorge', zone: 'Prithvi / Narayanghat Corridor', note: 'Landslide & rockfall prone steep cuts', lat: 27.8550, lon: 84.5550 },
+      { name: 'BP Highway River Terraces', zone: 'Kavre / Sindhuli', note: 'Flash-flood & bank-erosion exposure', lat: 27.4800, lon: 85.6200 },
+      { name: 'Kodari / Araniko Upper Slopes', zone: 'Sindhupalchok', note: 'Seismic & debris-flow susceptible corridor', lat: 27.9700, lon: 85.9600 }
+    ];
+    let disasterPhase = 'during';
+    let disasterHazard = 'earthquake';
+    function setDisasterPhase(phase) {
+      disasterPhase = phase;
+      document.getElementById('btnPhaseDuring').className = `px-3 py-1.5 rounded-lg text-xs font-bold ${phase === 'during' ? 'bg-indigo-600 text-white' : 'bg-slate-100 dark:bg-slate-800'}`;
+      document.getElementById('btnPhaseAfter').className = `px-3 py-1.5 rounded-lg text-xs font-bold ${phase === 'after' ? 'bg-indigo-600 text-white' : 'bg-slate-100 dark:bg-slate-800'}`;
+      renderDisasterSteps();
+    }
+    function setDisasterHazard(haz) {
+      disasterHazard = haz;
+      document.getElementById('btnHazEq').className = `px-3 py-1.5 rounded-full text-xs font-semibold ${haz === 'earthquake' ? 'bg-rose-600 text-white' : 'bg-slate-100 dark:bg-slate-800'}`;
+      document.getElementById('btnHazLs').className = `px-3 py-1.5 rounded-full text-xs font-semibold ${haz === 'landslide' ? 'bg-amber-600 text-white' : 'bg-slate-100 dark:bg-slate-800'}`;
+      document.getElementById('btnHazFl').className = `px-3 py-1.5 rounded-full text-xs font-semibold ${haz === 'flood' ? 'bg-sky-600 text-white' : 'bg-slate-100 dark:bg-slate-800'}`;
+      renderDisasterSteps();
+    }
+    function renderDisasterSteps() {
+      const list = document.getElementById('disasterStepsList');
+      if (!list) return;
+      const steps = (DISASTER_GUIDES[disasterHazard] && DISASTER_GUIDES[disasterHazard][disasterPhase]) || [];
+      list.innerHTML = steps.map(s => `<li>${s}</li>`).join('');
+    }
+    function focusMapPlace(lat, lon, label) {
+      initMapIfNeeded();
+      mapInstance.setView([lat, lon], 11);
+      L.popup().setLatLng([lat, lon]).setContent(`<b>${label}</b>`).openOn(mapInstance);
+    }
+    function renderSafePronePlaces() {
+      const safeEl = document.getElementById('safePlacesList');
+      const proneEl = document.getElementById('pronePlacesList');
+      if (safeEl) {
+        safeEl.innerHTML = SAFE_PLACES.map(p => `<button type="button" onclick="focusMapPlace(${p.lat}, ${p.lon}, '${p.name.replace(/'/g, "\'")}')" class="w-full text-left p-2.5 rounded-lg bg-white dark:bg-slate-900 border border-emerald-200/80 dark:border-emerald-800/60 hover:border-emerald-400 transition"><div class="font-bold text-slate-900 dark:text-slate-100">${p.name}</div><div class="text-slate-500">${p.zone} • ${p.note}</div></button>`).join('');
+      }
+      if (proneEl) {
+        proneEl.innerHTML = PRONE_PLACES.map(p => `<button type="button" onclick="focusMapPlace(${p.lat}, ${p.lon}, '${p.name.replace(/'/g, "\'")}')" class="w-full text-left p-2.5 rounded-lg bg-white dark:bg-slate-900 border border-rose-200/80 dark:border-rose-800/60 hover:border-rose-400 transition"><div class="font-bold text-slate-900 dark:text-slate-100">${p.name}</div><div class="text-slate-500">${p.zone} • ${p.note}</div></button>`).join('');
+      }
+    }
+    const _origRefreshMapMarkers = refreshMapMarkers;
+    refreshMapMarkers = function() {
+      _origRefreshMapMarkers();
+      if (!mapLayers) return;
+      PRONE_PLACES.forEach(p => L.circleMarker([p.lat, p.lon], { radius: 7, color: '#dc2626', fillColor: '#f87171', fillOpacity: 0.85 }).bindPopup(`<b>Prone: ${p.name}</b><br/>${p.note}`).addTo(mapLayers));
+    };
+    renderDisasterSteps();
+    renderSafePronePlaces();
+</script>
+</body>
+</html>
