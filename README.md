@@ -1,78 +1,97 @@
+# 👥 Team Unity
+
+Created through teamwork, creativity, and a shared passion for making a difference.
+
+| Team Members           |
+| ---------------------- |
+| Aarush Ghimire         |
+| Amrit Bahadur Shrestha |
+| Sujit Ghimire          |
+| Tavish Manandhar       |
+
 # 🌊 SAJAK (सजक)
 
 ### Multi-Hazard Disaster Intelligence & Early Warning Platform for Nepal
 
-Awareness Before Disaster. Preparedness Before Crisis.
+**Awareness Before Disaster. Preparedness Before Crisis.**
 
-   🌧️ Floods •  🏔️ GLOFs  •  🌍 Earthquakes  •  ⛰️ Landslides •  🔥 Fires •  🌪️ Storms \</p>
+🌧️ Floods • 🏔️ GLOFs • 🌍 Earthquakes • ⛰️ Landslides • 🔥 Fires • 🌪️ Storms
 
 ---
 
 ## 🌏 About Sajak
 
-**Sajak (सजक)** is a multi-hazard disaster awareness, early warning, and preparedness platform designed specifically for Nepal.
+\<img width="300" height="300" alt="Sajak Logo" src="[https://github.com/user-attachments/assets/55dc4062-551b-46a2-9a13-1c3f00ac0458](https://github.com/user-attachments/assets/55dc4062-551b-46a2-9a13-1c3f00ac0458)" />
 
-Nepal is vulnerable to various natural disasters, including floods, Glacial Lake Outburst Floods (GLOFs), earthquakes, landslides, fires, and storms. Sajak aims to bring essential disaster-related information, risk awareness, emergency guidance, and preparedness tools together in one accessible platform.
+**Sajak (सजक)** is a disaster awareness, early warning, and preparedness platform built with Nepal's unique geographical challenges in mind.
 
-Our vision is to help individuals and communities stay informed, prepared, and responsive when disasters threaten their safety.
+Living in a country like Nepal means facing different natural hazards, from floods and landslides to earthquakes, GLOFs, fires, and storms. Yet, getting the right information at the right time can still be a challenge for many communities.
+
+We started Sajak with a simple idea: bring important disaster information, risk awareness, emergency guidance, and preparedness tools together in one place.
+
+Our goal is to make it easier for people to understand potential risks, know what to do, and stay prepared when emergencies arise.
 
 ## ⚠️ The Problem
 
-Disaster-prone communities in Nepal face several challenges:
+Despite Nepal's vulnerability to natural disasters, several challenges can make emergency preparedness and response difficult:
 
-- **Delayed Warnings:** People may receive information about approaching disasters too late.
-- **Lack of Localized Information:** Communities may not have easy access to information about nearby danger zones.
-- **Unclear Emergency Instructions:** People may struggle to understand what actions to take during emergencies.
-- **Slow Emergency Coordination:** Sharing locations and safety updates can be difficult during disasters.
-- **Communication Blackouts:** Network failures can interrupt access to essential emergency information.
+- **Delayed Warnings:** People may not always receive disaster alerts early enough to prepare.
+- **Lack of Localized Information:** Finding reliable information about nearby hazards and danger zones can be difficult.
+- **Unclear Emergency Instructions:** During emergencies, people may not know which safety measures to follow.
+- **Slow Emergency Coordination:** Communicating locations, sharing updates, and seeking assistance can become challenging.
+- **Communication Blackouts:** Network disruptions during disasters can make accessing essential information even harder.
 
 ## 💡 Our Solution
 
-Sajak aims to bridge the gap between disaster information and community preparedness.
+We wanted to create something that could make disaster awareness and preparedness simpler and more accessible.
 
-By combining multi-hazard warnings, risk assessment, hazard visualization, emergency guidance, and offline accessibility, Sajak aims to make disaster-related information easier to understand and act upon.
+Sajak brings together different disaster-related features, including multi-hazard alerts, risk assessment, interactive hazard maps, emergency safety guides, and offline accessibility.
+
+Instead of having to look for different pieces of information in different places, users can access essential disaster awareness and preparedness tools through a single platform.
+
+Our focus is not just on informing people about disasters, but also on helping them understand how to respond.
 
 ## 🚨 Core Features
 
 ### 1. 🌧️ Multi-Hazard Warnings
 
-Provides disaster-related information and alerts covering floods, GLOFs, earthquakes, landslides, fires, and storms.
+Provides disaster-related information and alerts for different hazards affecting Nepal, including floods, GLOFs, earthquakes, landslides, fires, and storms.
 
 ### 2. 📊 Risk Assessment Meter
 
-Displays color-coded hazard severity levels to help users understand potential risks.
+A simple, color-coded system that helps users understand different levels of potential danger.
 
 - 🟢 **Low / Safe**
-- 🟡 **Watch**
+- 🟡 **Supervising**
 - 🔴 **Warning**
 
 ### 3. 🗺️ Interactive Hazard Map
 
-Designed to display user locations, potential danger zones, and nearby safe shelters.
+Designed to help users visualize their locations, identify potential danger zones, and locate nearby safe shelters.
 
 ### 4. 🛡️ Actionable Safety Guides
 
-Provides clear, understandable emergency instructions and preparedness guidelines for different disaster situations.
+Offers simple and practical safety instructions to help people understand what to do before, during, and after different types of disasters.
 
 ### 5. 🎒 Emergency Readiness Kit
 
-Includes:
+Helps users prepare for unexpected situations through useful emergency tools, including:
 
 - Interactive Go-Bag checklist.
-- Emergency contact information.
-- "I'm Safe / Need Help" status concept.
+- Important emergency contact information.
+- An "I'm Safe / Need Help" status concept.
 
 ### 6. 📡 Offline Accessibility
 
-Aims to keep selected emergency contacts, safety guides, and recent alerts accessible even without an active internet connection.
+Recognizing that internet access may not always be available during emergencies, Sajak aims to make selected emergency contacts, safety guides, and recently accessed alerts available offline.
 
 ## 🖥️ Interactive Demonstrations
 
-The Sajak presentation includes interactive demonstrations of selected features:
+To make the idea easier to understand, our presentation includes interactive demonstrations of some of Sajak's proposed features:
 
-- **Risk Meter Simulation:** Explore different hazard severity levels.
-- **Quick Go-Bag Checklist:** Interactively check emergency supplies.
-- **Application Preview:** A visual representation of the proposed mobile interface.
+- **Risk Meter Simulation:** Allows users to explore different hazard severity levels.
+- **Quick Go-Bag Checklist:** Lets users interact with a checklist of essential emergency supplies.
+- **Application Preview:** Gives a visual idea of how the proposed mobile application could look and work.
 
 ## 🏗️ Technology Stack
 
@@ -81,19 +100,18 @@ The Sajak presentation includes interactive demonstrations of selected features:
 | HTML       | Web structure           |
 | CSS        | Interface design        |
 | JavaScript | Interactive elements    |
-| Python     | Backend development     |
 | FastAPI    | Backend API framework   |
-| Dart       | Application development |
-
 ### 🌐 External Data Sources
 
-The proposed FloodWatch backend is designed to combine information from:
+The proposed FloodWatch backend is designed to bring together information from several publicly available data sources:
 
-- **Open-Meteo:** Weather and rainfall information.
-- **USGS:** Earthquake information.
-- **NASA EONET:** Natural event information.
+- **Open-Meteo:** Weather conditions and rainfall information.
+- **USGS:** Earthquake-related information.
+- **NASA EONET:** Information about different natural events.
 
 ### 🤖 AI & Research Tools
+
+We also made use of AI-powered tools and online research to explore ideas, develop features, and support the project development process.
 
 - Claude
 - Gemini
@@ -102,23 +120,17 @@ The proposed FloodWatch backend is designed to combine information from:
 
 ## 🎯 Our Vision
 
-We envision a Nepal where every community has easier access to disaster information and the knowledge needed to respond when danger approaches.
+We believe that being prepared can make a real difference when disasters strike.
 
-Sajak represents our effort to use technology, awareness, and community participation to support a safer and more disaster-prepared Nepal.
+Through Sajak, we hope to contribute to a Nepal where individuals and communities have easier access to reliable disaster information, understand the risks around them, and know how to respond when it matters most.
+
+This project is our small step towards combining technology, awareness, and community participation to build a safer and more prepared Nepal.
 
 **Because being सजक today can make a difference tomorrow.**
 
 ---
 
-## 👥 Team Unity
 
-Built through collaboration, creativity, and a shared vision by:
 
-| Team Members           |
-| ---------------------- |
-| Aarush Ghimire         |
-| Amrit Bahadur Shrestha |
-| Sujit Ghimire          |
-| Tavish Manandhar       |
 
 
